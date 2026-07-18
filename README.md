@@ -101,13 +101,3 @@
 * Fastlane
 * Firebase App Distribution
 * App Store & Google Play Releases
-
-## 📊 GitHub Stats
-
-<p align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=CompleteGlory&show_icons=true&theme=tokyonight" alt="GitHub Stats" />
-</p>
-
-<p align="center">
-  <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=CompleteGlory&layout=compact&theme=tokyonight" alt="Top Languages" />
-</p>
