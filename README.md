@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://www.linkedin.com/in/magdkamaldev/"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" /></a>
   <a href="mailto:magddevf@gmail.com"><img src="https://img.shields.io/badge/Email-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Email" /></a>
-  <a href="https://drive.google.com/file/d/1NOUV3qnEZYWNpcFD7Ou2RIgux7PCvOXR/view"><img src="https://img.shields.io/badge/Resume-000000?style=for-the-badge&logo=googledrive&logoColor=white" alt="Resume" /></a>
+  <a href="https://drive.google.com/file/d/1xUdKbsimGwI6K_ejqcHNGDUW19L7nsMt/view?usp=drive_link"><img src="https://img.shields.io/badge/Resume-000000?style=for-the-badge&logo=googledrive&logoColor=white" alt="Resume" /></a>
   <img src="https://komarev.com/ghpvc/?username=CompleteGlory&label=Profile%20Views&color=02569B&style=for-the-badge" alt="Profile views" />
 </p>
 
