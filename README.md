@@ -20,16 +20,11 @@
 
 ### 🚀 About Me
 
-```dart
-class MagdKamal {
-  final role = 'Software Engineer';
-  final focus = ['Flutter', 'Mobile Development', 'Native iOS'];
-  final architecture = ['Clean Architecture', 'MVVM', 'BLoC / Cubit'];
-  final shipping = ['GitHub Actions', 'Fastlane', 'Firebase App Distribution'];
-  final learning = 'Mobile architecture & native iOS, every day';
-  final writing = 'Insights and articles on LinkedIn';
-}
-```
+I'm a software engineer in Cairo working on mobile apps. Most of my work is in Flutter, and I also build native iOS apps with SwiftUI.
+
+I like codebases that stay easy to change as they grow, so I lean on Clean Architecture, MVVM and BLoC. I also handle the release side: CI/CD pipelines with GitHub Actions and Fastlane, test builds through Firebase App Distribution, and shipping to the App Store and Google Play.
+
+I write about what I learn on [LinkedIn](https://www.linkedin.com/in/magdkamaldev/).
 
 ---
 
