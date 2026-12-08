@@ -128,18 +128,19 @@ def arrow(x, y, color):
 
 
 def hero():
-    c = Card("hero.svg", W, 300, "Magd Kamal, mobile engineer in Cairo. I build mobile apps people actually use.")
+    h = 196
+    c = Card("hero.svg", W, h, "Magd Kamal, mobile engineer in Cairo. I build mobile apps people actually use.")
     frame(c)
-    text_max = W - 44
-    c.text(44, 66, "MAGD KAMAL / MOBILE ENGINEER / CAIRO", "mono", 12, MUTED, text_max, spacing=1.2)
-    c.text(44, 128, "I build mobile apps", "700", 44, TEXT, text_max, spacing=-1.2)
-    c.text(44, 180, "people actually use.", "700", 44, MUTED, text_max, spacing=-1.2)
-    y = 220
-    for line in ["Flutter and native iOS (SwiftUI, UIKit).", "Riff and Stoop are live on the App Store."]:
-        c.text(44, y, line, "400", 16, MUTED, text_max)
-        y += 24
-    c.raw(f'<circle cx="49" cy="{y + 12}" r="4" fill="#16a34a"/>')
-    c.text(62, y + 17, "Open to mobile roles", "500", 14, TEXT, text_max)
+    right = W - 44
+    c.text(44, 58, "MAGD KAMAL / MOBILE ENGINEER / CAIRO", "mono", 12, MUTED, right - 200, spacing=1.2)
+    status = "Open to mobile roles"
+    sw = width(status, "500", 14)
+    c.text(right, 59, status, "500", 14, TEXT, right, anchor="end")
+    c.raw(f'<circle cx="{right - sw - 12:.1f}" cy="54" r="4" fill="#16a34a"/>')
+    first = "I build mobile apps "
+    fw = c.text(44, 116, first, "700", 44, TEXT, right, spacing=-1.2)
+    c.text(44 + fw, 116, "people actually use.", "700", 44, MUTED, right, spacing=-1.2)
+    c.text(44, 156, "Flutter and native iOS (SwiftUI, UIKit). Riff and Stoop are live on the App Store.", "400", 16, MUTED, right)
     c.save()
 
 
