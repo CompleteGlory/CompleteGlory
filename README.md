@@ -1,85 +1,24 @@
-<!-- Header -->
-<p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:02569B,100:13B9FD&height=200&section=header&text=Magd%20Kamal&fontSize=60&fontColor=ffffff&fontAlignY=35&desc=Software%20Engineer%20-%20Flutter%20and%20iOS&descAlignY=58&descSize=20" alt="Magd Kamal" />
-</p>
+<a href="https://completeglory.github.io"><img src="img/hero.svg" width="100%" alt="Hi, I'm Magd. I build mobile apps people use. Flutter and native iOS. Riff and Stoop are live on the App Store."></a>
 
 <p align="center">
-  <a href="https://github.com/CompleteGlory">
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&pause=1000&color=13B9FD&center=true&vCenter=true&width=600&lines=Flutter+%26+Dart+Developer;Native+iOS+with+SwiftUI;Clean+Architecture+%E2%80%A2+MVVM+%E2%80%A2+BLoC;CI%2FCD+with+GitHub+Actions+%26+Fastlane" alt="Typing SVG" />
-  </a>
+  <a href="https://completeglory.github.io"><img src="img/btn-site.svg" height="40" alt="completeglory.github.io"></a>
+  <a href="https://drive.google.com/file/d/1xUdKbsimGwI6K_ejqcHNGDUW19L7nsMt/view?usp=drive_link"><img src="img/btn-resume.svg" height="40" alt="Resume"></a>
+  <a href="https://www.linkedin.com/in/magdkamaldev/"><img src="img/btn-linkedin.svg" height="40" alt="LinkedIn"></a>
+  <a href="mailto:magddevf@gmail.com"><img src="img/btn-email.svg" height="40" alt="Email"></a>
 </p>
 
-<p align="center">
-  <a href="https://www.linkedin.com/in/magdkamaldev/"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" /></a>
-  <a href="mailto:magddevf@gmail.com"><img src="https://img.shields.io/badge/Email-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Email" /></a>
-  <a href="https://drive.google.com/file/d/1xUdKbsimGwI6K_ejqcHNGDUW19L7nsMt/view?usp=drive_link"><img src="https://img.shields.io/badge/Resume-000000?style=for-the-badge&logo=googledrive&logoColor=white" alt="Resume" /></a>
-  <img src="https://komarev.com/ghpvc/?username=CompleteGlory&label=Profile%20Views&color=02569B&style=for-the-badge" alt="Profile views" />
+<img src="img/stats.svg" width="100%" alt="My GitHub numbers">
+
+<p>
+  <a href="https://apps.apple.com/eg/app/riff-social-music/id6794351030"><img src="img/app-riff.svg" width="49%" alt="Riff, social music app, on the App Store and Google Play"></a>
+  <a href="https://apps.apple.com/us/app/stoop-friends-places/id6833763681"><img src="img/app-stoop.svg" width="49%" alt="Stoop, friends and places on a map, on the App Store"></a>
 </p>
+<p align="center"><a href="https://completeglory.github.io/#work"><b>See all my projects →</b></a></p>
 
----
+<img src="img/heatmap.svg" width="100%" alt="Contributions per day, last 6 months">
+<img src="img/months.svg" width="100%" alt="Contributions per month, last 12 months">
+<img src="img/terminal.svg" width="100%" alt="whoami and what I'm doing now">
 
-### 🚀 About Me
+<a href="https://completeglory.github.io/#experience"><img src="img/now.svg" width="100%" alt="Now at Madar: mobile engineer, point-of-sale and kitchen apps in Flutter"></a>
 
-I'm a software engineer in Cairo working on mobile apps. Most of my work is in Flutter, and I also build native iOS apps with SwiftUI.
-
-I like codebases that stay easy to change as they grow, so I lean on Clean Architecture, MVVM and BLoC. I also handle the release side: CI/CD pipelines with GitHub Actions and Fastlane, test builds through Firebase App Distribution, and shipping to the App Store and Google Play.
-
-I write about what I learn on [LinkedIn](https://www.linkedin.com/in/magdkamaldev/).
-
----
-
-### 🛠️ Tech Stack
-
-<p align="center">
-  <img src="https://skillicons.dev/icons?i=flutter,dart,swift,apple,androidstudio,java,firebase,sqlite,githubactions,git,github,figma&perline=12" alt="Tech stack" />
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/SwiftUI-0D96F6?style=flat-square&logo=swift&logoColor=white" />
-  <img src="https://img.shields.io/badge/Xcode-147EFB?style=flat-square&logo=xcode&logoColor=white" />
-  <img src="https://img.shields.io/badge/BLoC%20%2F%20Cubit-02569B?style=flat-square&logo=flutter&logoColor=white" />
-  <img src="https://img.shields.io/badge/Hive-FFB300?style=flat-square&logo=hive&logoColor=black" />
-  <img src="https://img.shields.io/badge/Fastlane-00F200?style=flat-square&logo=fastlane&logoColor=black" />
-  <img src="https://img.shields.io/badge/Firebase%20App%20Distribution-FFCA28?style=flat-square&logo=firebase&logoColor=black" />
-</p>
-
----
-
-### 🏆 Core Expertise
-
-<table align="center">
-  <tr>
-    <th>📱 Mobile</th>
-    <th>🏗️ Architecture</th>
-    <th>🔌 Data & Networking</th>
-    <th>⚡ CI/CD & Releases</th>
-  </tr>
-  <tr>
-    <td>Flutter & Dart<br/>Android<br/>iOS & SwiftUI</td>
-    <td>Clean Architecture<br/>MVVM<br/>BLoC / Cubit</td>
-    <td>REST APIs<br/>Firebase<br/>SQLite & Hive<br/>WebSockets & SSE</td>
-    <td>GitHub Actions<br/>Fastlane<br/>Firebase App Distribution<br/>App Store & Google Play</td>
-  </tr>
-</table>
-
----
-
-### 📊 GitHub Stats
-
-<p align="center">
-  <img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=CompleteGlory&theme=tokyonight" width="100%" alt="Profile details" />
-</p>
-
-<p align="center">
-  <img src="https://github-profile-summary-cards.vercel.app/api/cards/stats?username=CompleteGlory&theme=tokyonight" width="49%" alt="GitHub stats" />
-  <img src="https://github-profile-summary-cards.vercel.app/api/cards/most-commit-language?username=CompleteGlory&theme=tokyonight" width="49%" alt="Most commit language" />
-</p>
-
-<p align="center">
-  <img src="https://streak-stats.demolab.com?user=CompleteGlory&theme=tokyonight&hide_border=true" alt="GitHub streak" />
-</p>
-
-<!-- Footer -->
-<p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:13B9FD,100:02569B&height=120&section=footer" alt="footer" />
-</p>
+<p align="center"><sub>Drawn in the style of my portfolio · numbers redrawn every night by a GitHub Action · <a href="https://completeglory.github.io">completeglory.github.io</a></sub></p>
