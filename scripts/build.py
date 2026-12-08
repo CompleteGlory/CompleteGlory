@@ -5,16 +5,22 @@ measured with the same fonts' glyph widths, so cards render identically on every
 fails instead of shipping text that overflows its box.
 """
 import base64
+import hashlib
 import datetime as dt
 import json
 import os
 import pathlib
+import re
 import urllib.request
 from xml.sax.saxutils import escape
 
 LOGIN = "CompleteGlory"
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent / "img"
+README = HERE.parent / "README.md"
+# GitHub's image redirect drops query strings and its CDN caches by path,
+# so each card is named after a hash of its content: a changed card gets a new URL.
+NAMES = {}
 METRICS = json.loads((HERE / "fonts" / "metrics.json").read_text())
 
 BG, SURFACE, BORDER = "#ffffff", "#f4f4f5", "#e4e4e7"
@@ -104,7 +110,10 @@ class Card:
             + "".join(self.body)
             + "</svg>"
         )
-        (OUT / self.name).write_text(svg, encoding="utf-8")
+        stem = self.name.removesuffix(".svg")
+        name = f"{stem}-{hashlib.sha1(svg.encode()).hexdigest()[:8]}.svg"
+        (OUT / name).write_text(svg, encoding="utf-8")
+        NAMES[stem] = name
 
 
 def frame(c, fill=BG, radius=16):
@@ -334,6 +343,12 @@ def main():
     heatmap(u)
     months(u)
     terminal()
+    readme = README.read_text(encoding="utf-8")
+    for stem, name in NAMES.items():
+        readme, n = re.subn(rf'img/{stem}(?:-[0-9a-f]{{8}})?\.svg(?:\?[^"]*)?', f"img/{name}", readme)
+        if not n:
+            raise SystemExit(f"README.md has no reference to {stem}.svg")
+    README.write_text(readme, encoding="utf-8")
 
 
 if __name__ == "__main__":
