@@ -1,4 +1,9 @@
-"""Draws the SVG cards in img/ from live GitHub numbers. Run nightly by .github/workflows/cards.yml."""
+"""Draws the SVG cards in img/ from live GitHub numbers. Run nightly by .github/workflows/cards.yml.
+
+Fonts are embedded (subset Inter and JetBrains Mono in scripts/fonts), and every line of text is
+measured with the same fonts' glyph widths, so cards render identically on every OS and the build
+fails instead of shipping text that overflows its box.
+"""
 import base64
 import datetime as dt
 import json
@@ -8,15 +13,18 @@ import urllib.request
 from xml.sax.saxutils import escape
 
 LOGIN = "CompleteGlory"
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "img"
 HERE = pathlib.Path(__file__).resolve().parent
+OUT = HERE.parent / "img"
+METRICS = json.loads((HERE / "fonts" / "metrics.json").read_text())
 
-NAVY, DARK, ORANGE, ORANGE_D = "#1f2333", "#15171f", "#ef9b4e", "#d9741c"
-CREAM, SOFT, BORDER, MUTED, SOFT_TXT = "#fdfbf8", "#f6f3ee", "#eae7e1", "#767b8d", "#4a4f63"
-FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
-MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+BG, SURFACE, BORDER = "#0d0e11", "#16181c", "#272a31"
+TEXT, MUTED, FAINT = "#edeef0", "#8b909a", "#5c616b"
+ACCENT = "#ff8a3d"
+HEAT = ["#1b1d22", "#47301f", "#8a4f26", "#c96a2c", ACCENT]
 W = 900
+
+FAMILY = {"400": "I4", "500": "I5", "600": "I6", "700": "I7", "mono": "M4"}
+FILES = {"400": "Inter-400", "500": "Inter-500", "600": "Inter-600", "700": "Inter-700", "mono": "JetBrainsMono-400"}
 
 QUERY = """
 query($login: String!) {
@@ -32,131 +40,187 @@ query($login: String!) {
 
 
 def fetch():
-    token = os.environ["GITHUB_TOKEN"]
     req = urllib.request.Request(
         "https://api.github.com/graphql",
         data=json.dumps({"query": QUERY, "variables": {"login": LOGIN}}).encode(),
-        headers={"Authorization": f"bearer {token}", "Content-Type": "application/json"},
+        headers={"Authorization": f"bearer {os.environ['GITHUB_TOKEN']}", "Content-Type": "application/json"},
     )
     with urllib.request.urlopen(req) as r:
         return json.load(r)["data"]["user"]
 
 
-def b64(name, mime):
-    return f"data:{mime};base64," + base64.b64encode((HERE / name).read_bytes()).decode()
+def b64(path, mime):
+    return f"data:{mime};base64," + base64.b64encode((HERE / path).read_bytes()).decode()
 
 
-def svg(w, h, body, defs=""):
+def width(text, weight, size, spacing=0.0):
+    m = METRICS[FILES[weight]]
+    return sum(m.get(c, 0.62) for c in text) * size + spacing * max(len(text) - 1, 0)
+
+
+def wrap(text, weight, size, max_w, spacing=0.0):
+    lines, cur = [], ""
+    for word in text.split():
+        trial = f"{cur} {word}".strip()
+        if width(trial, weight, size, spacing) <= max_w or not cur:
+            cur = trial
+        else:
+            lines.append(cur)
+            cur = word
+    lines.append(cur)
+    return lines
+
+
+class Card:
+    def __init__(self, name, w, h, title):
+        self.name, self.w, self.h, self.title = name, w, h, title
+        self.weights, self.body, self.defs = set(), [], []
+
+    def text(self, x, y, s, weight, size, fill, max_x, anchor="start", spacing=0.0):
+        tw = width(s, weight, size, spacing)
+        left = x - tw if anchor == "end" else x - tw / 2 if anchor == "middle" else x
+        if left + tw > max_x + 0.5 or left < -0.5:
+            raise SystemExit(f"{self.name}: text overflows its box: {s!r} ({left:.0f}..{left + tw:.0f} > {max_x})")
+        self.weights.add(weight)
+        ls = f' letter-spacing="{spacing}"' if spacing else ""
+        self.body.append(
+            f'<text x="{x:.1f}" y="{y:.1f}" font-family="{FAMILY[weight]},Inter,sans-serif" font-size="{size}" '
+            f'fill="{fill}" text-anchor="{anchor}"{ls}>{escape(s)}</text>'
+        )
+        return tw
+
+    def raw(self, s):
+        self.body.append(s)
+
+    def save(self):
+        faces = "".join(
+            f"@font-face{{font-family:{FAMILY[w]};src:url({b64('fonts/' + FILES[w] + '.woff2', 'font/woff2')}) format('woff2')}}"
+            for w in sorted(self.weights)
+        )
+        svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{self.w}" '
+            f'height="{self.h}" viewBox="0 0 {self.w} {self.h}" role="img" aria-label="{escape(self.title)}">'
+            f"<title>{escape(self.title)}</title><defs><style>{faces}</style>{''.join(self.defs)}</defs>"
+            + "".join(self.body)
+            + "</svg>"
+        )
+        (OUT / self.name).write_text(svg, encoding="utf-8")
+
+
+def frame(c, fill=BG, radius=16):
+    c.raw(f'<rect x="0.5" y="0.5" width="{c.w - 1}" height="{c.h - 1}" rx="{radius}" fill="{fill}" stroke="{BORDER}"/>')
+
+
+def arrow(x, y, color):
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-        f'width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{FONT}">'
-        f"<defs>{defs}</defs>{body}</svg>"
+        f'<path d="M{x} {y}h10M{x + 6} {y - 4}l4 4-4 4" fill="none" stroke="{color}" '
+        f'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
     )
-
-
-def write(name, content):
-    (OUT / name).write_text(content, encoding="utf-8")
 
 
 def hero():
-    h = 320
-    defs = f"""
-    <radialGradient id="glow" cx="0.85" cy="0.1" r="0.6"><stop offset="0" stop-color="{ORANGE}" stop-opacity="0.35"/><stop offset="1" stop-color="{ORANGE}" stop-opacity="0"/></radialGradient>
-    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{ORANGE}"/><stop offset="0.6" stop-color="{ORANGE_D}"/><stop offset="1" stop-color="#3a3f55"/></linearGradient>
-    <clipPath id="face"><circle cx="735" cy="160" r="104"/></clipPath>"""
-    body = f"""
-    <rect width="{W}" height="{h}" rx="24" fill="{DARK}"/>
-    <rect width="{W}" height="{h}" rx="24" fill="url(#glow)"/>
-    <rect x="48" y="52" width="268" height="30" rx="15" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.12"/>
-    <circle cx="66" cy="67" r="4.5" fill="#2fb36d"/>
-    <text x="80" y="72" font-size="13" font-weight="600" fill="#c8cbda">Mobile engineer in Cairo · open to roles</text>
-    <text x="48" y="140" font-size="46" font-weight="800" fill="#ffffff" letter-spacing="-1">Hi, I'm Magd.</text>
-    <text x="48" y="192" font-size="30" font-weight="700" fill="#ffffff" letter-spacing="-0.5">I build <tspan fill="{ORANGE}">mobile apps</tspan> people use.</text>
-    <text x="48" y="236" font-size="16" fill="#9398a8">Flutter and native iOS (SwiftUI, UIKit).</text>
-    <text x="48" y="260" font-size="16" fill="#9398a8">Riff and Stoop are live on the App Store.</text>
-    <circle cx="735" cy="160" r="116" fill="none" stroke="url(#ring)" stroke-width="7"/>
-    <circle cx="735" cy="160" r="106" fill="#ffffff"/>
-    <image x="631" y="56" width="208" height="208" clip-path="url(#face)" href="{b64('headshot.jpg', 'image/jpeg')}" xlink:href="{b64('headshot.jpg', 'image/jpeg')}"/>"""
-    write("hero.svg", svg(W, h, body, defs))
+    c = Card("hero.svg", W, 300, "Magd Kamal, mobile engineer in Cairo. I build mobile apps people actually use.")
+    frame(c)
+    text_max = 590
+    c.text(44, 66, "MAGD KAMAL / MOBILE ENGINEER / CAIRO", "mono", 12, MUTED, text_max, spacing=1.2)
+    c.text(44, 128, "I build mobile apps", "700", 44, TEXT, text_max, spacing=-1.2)
+    c.text(44, 180, "people actually use.", "700", 44, MUTED, text_max, spacing=-1.2)
+    y = 220
+    for line in ["Flutter and native iOS (SwiftUI, UIKit).", "Riff and Stoop are live on the App Store."]:
+        c.text(44, y, line, "400", 16, MUTED, text_max)
+        y += 24
+    c.raw(f'<circle cx="49" cy="{y + 12}" r="4" fill="#3ccf7a"/>')
+    c.text(62, y + 17, "Open to mobile roles", "500", 14, TEXT, text_max)
+    img = b64("headshot.jpg", "image/jpeg")
+    c.defs.append('<clipPath id="ph"><rect x="636" y="40" width="220" height="220" rx="14"/></clipPath>')
+    c.raw('<rect x="636" y="40" width="220" height="220" rx="14" fill="#f2f2f0"/>')
+    c.raw(f'<image x="636" y="40" width="220" height="220" clip-path="url(#ph)" href="{img}" xlink:href="{img}"/>')
+    c.raw(f'<rect x="636.5" y="40.5" width="219" height="219" rx="14" fill="none" stroke="{BORDER}"/>')
+    c.save()
 
 
-def button(name, label, fill, fg, stroke=None, icon=""):
-    h, pad = 40, 20
-    tw = int(len(label) * 7.7)
-    iw = 22 if icon else 0
-    w = tw + 2 * pad + iw
-    s = f' stroke="{stroke}" stroke-width="1.5"' if stroke else ""
-    body = f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="19" fill="{fill}"{s}/>'
-    if icon:
-        body += f'<g transform="translate({pad},{h / 2 - 8})" fill="{fg}">{icon}</g>'
-    body += f'<text x="{pad + iw}" y="25.5" font-size="14" font-weight="700" fill="{fg}">{escape(label)}</text>'
-    write(name, svg(w, h, body))
+ICONS = {
+    "globe": '<circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2 2 2.8 4.2 2.8 6.5S10 12.5 8 14.5C6 12.5 5.2 10.3 5.2 8S6 3.5 8 1.5Z"/>',
+    "doc": '<path d="M4 1.5h5.5L13 5v9.5H4Z"/><path d="M9.5 1.5V5H13M6.5 8.5h4M6.5 11h4"/>',
+    "in": '<rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M5 7v4.5M5 4.6v.1M8 11.5V7m0 2.2c0-1.4.9-2.2 2-2.2s1.8.8 1.8 2.2v2.3"/>',
+    "mail": '<rect x="1.5" y="3" width="13" height="10" rx="2"/><path d="m2 4 6 5 6-5"/>',
+}
 
 
-ICON_GLOBE = '<path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0Zm5.9 7h-2.6a12 12 0 0 0-1-4.9A6 6 0 0 1 13.9 7ZM8 2c.7.9 1.4 2.7 1.5 5h-3C6.6 4.7 7.3 2.9 8 2ZM5.7 2.1a12 12 0 0 0-1 4.9H2.1a6 6 0 0 1 3.6-4.9ZM2.1 9h2.6a12 12 0 0 0 1 4.9A6 6 0 0 1 2.1 9ZM8 14c-.7-.9-1.4-2.7-1.5-5h3c-.1 2.3-.8 4.1-1.5 5Zm2.3-.1a12 12 0 0 0 1-4.9h2.6a6 6 0 0 1-3.6 4.9Z"/>'
-ICON_DOC = '<path d="M3 1.5A1.5 1.5 0 0 1 4.5 0h5L14 4.5v10A1.5 1.5 0 0 1 12.5 16h-8A1.5 1.5 0 0 1 3 14.5Zm6 .5v3.5h3.5ZM5 8.5h7V10H5Zm0 3h7V13H5Z"/>'
-ICON_IN = '<path d="M14.8 0H1.2C.5 0 0 .5 0 1.2v13.6c0 .7.5 1.2 1.2 1.2h13.6c.7 0 1.2-.5 1.2-1.2V1.2C16 .5 15.5 0 14.8 0ZM4.7 13.6H2.4V6h2.3ZM3.6 5a1.3 1.3 0 1 1 0-2.7 1.3 1.3 0 0 1 0 2.7Zm10 8.6h-2.4V9.9c0-.9 0-2-1.2-2s-1.4.9-1.4 1.9v3.8H6.2V6h2.3v1c.3-.6 1.1-1.2 2.3-1.2 2.4 0 2.9 1.6 2.9 3.7Z"/>'
-ICON_MAIL = '<path d="M1.5 2h13A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 12.5v-9A1.5 1.5 0 0 1 1.5 2Zm.6 1.8v.3L8 8l5.9-3.9v-.3Zm11.8 2.5L8 10.1 2.1 6.3V12h11.8Z"/>'
-
-
-def buttons():
-    button("btn-site.svg", "completeglory.github.io", ORANGE, "#241a0d", icon=ICON_GLOBE)
-    button("btn-resume.svg", "Resume", NAVY, "#ffffff", icon=ICON_DOC)
-    button("btn-linkedin.svg", "LinkedIn", "#0A66C2", "#ffffff", icon=ICON_IN)
-    button("btn-email.svg", "Email", CREAM, NAVY, stroke=BORDER, icon=ICON_MAIL)
+def button(name, label, icon, primary=False):
+    h, pad, gap = 40, 16, 8
+    tw = width(label, "500", 14)
+    w = round(pad + 16 + gap + tw + pad)
+    c = Card(name, w, h, label)
+    fill, fg, stroke = (ACCENT, "#1a0f06", ACCENT) if primary else (SURFACE, TEXT, BORDER)
+    c.raw(f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="10" fill="{fill}" stroke="{stroke}"/>')
+    c.raw(
+        f'<g transform="translate({pad},12)" fill="none" stroke="{fg}" stroke-width="1.4" '
+        f'stroke-linecap="round" stroke-linejoin="round">{ICONS[icon]}</g>'
+    )
+    c.text(pad + 16 + gap, 25, label, "500", 14, fg, w - pad + 1)
+    c.save()
 
 
 def stats(u):
-    h = 150
     items = [
-        (f"{u['contributionsCollection']['contributionCalendar']['totalContributions']:,}", "contributions in the last year"),
-        (f"{u['pullRequests']['totalCount']:,}", "pull requests opened"),
-        (f"{u['repositories']['totalCount']}", "public repositories"),
-        ("2", "apps live on the App Store"),
+        (f"{u['contributionsCollection']['contributionCalendar']['totalContributions']:,}", "Contributions this year"),
+        (f"{u['pullRequests']['totalCount']:,}", "Pull requests opened"),
+        (f"{u['repositories']['totalCount']}", "Public repositories"),
+        ("2", "Apps on the App Store"),
     ]
+    c = Card("stats.svg", W, 140, "GitHub numbers: " + ", ".join(f"{n} {l.lower()}" for n, l in items))
+    frame(c)
     col = W / len(items)
-    body = f'<rect x="1" y="1" width="{W - 2}" height="{h - 2}" rx="22" fill="{CREAM}" stroke="{BORDER}" stroke-width="1.5"/>'
-    for i, (num, lbl) in enumerate(items):
-        x = col * i + 40
+    for i, (num, label) in enumerate(items):
+        x0 = col * i
         if i:
-            body += f'<line x1="{col * i}" y1="34" x2="{col * i}" y2="{h - 34}" stroke="{BORDER}" stroke-width="1.5"/>'
-        color = ORANGE_D if i == 3 else NAVY
-        body += f'<text x="{x}" y="78" font-size="38" font-weight="800" fill="{color}" letter-spacing="-1">{num}</text>'
-        body += f'<text x="{x}" y="106" font-size="13" fill="{MUTED}">{escape(lbl)}</text>'
-    write("stats.svg", svg(W, h, body))
+            c.raw(f'<line x1="{x0}" y1="28" x2="{x0}" y2="112" stroke="{BORDER}"/>')
+        c.text(x0 + 28, 68, num, "600", 36, ACCENT if i == 3 else TEXT, x0 + col - 20, spacing=-1)
+        y = 94
+        for line in wrap(label.upper(), "mono", 10.5, col - 52, 0.6):
+            c.text(x0 + 28, y, line, "mono", 10.5, MUTED, x0 + col - 20, spacing=0.6)
+            y += 15
+    c.save()
 
 
-def app_card(name, title, tagline, cta, dark, icon_svg):
-    w, h = 440, 150
-    bg, fg, sub, stroke = (DARK, "#ffffff", "#9398a8", DARK) if dark else (CREAM, NAVY, SOFT_TXT, BORDER)
-    body = f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="22" fill="{bg}" stroke="{stroke}" stroke-width="1.5"/>'
-    body += f'<g transform="translate(30,30)">{icon_svg}</g>'
-    body += f'<text x="108" y="56" font-size="22" font-weight="800" fill="{fg}">{title}</text>'
-    body += f'<text x="108" y="80" font-size="13" fill="{sub}">{escape(tagline)}</text>'
-    body += f'<text x="30" y="124" font-size="13.5" font-weight="700" fill="{ORANGE}">{escape(cta)} →</text>'
-    write(name, svg(w, h, body))
+def app_card(name, title, label, tagline, cta, shot):
+    w, h = 440, 220
+    c = Card(name, w, h, f"{title}: {tagline} {cta}.")
+    c.defs.append(f'<clipPath id="card"><rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="16"/></clipPath>')
+    c.defs.append('<clipPath id="scr"><rect x="290" y="34" width="122" height="265" rx="14"/></clipPath>')
+    c.raw(f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="16" fill="{BG}"/>')
+    img = b64(f"shots/{shot}", "image/jpeg")
+    c.raw(
+        '<g clip-path="url(#card)">'
+        f'<rect x="284" y="28" width="134" height="280" rx="20" fill="#000" stroke="{BORDER}"/>'
+        f'<image x="290" y="34" width="122" height="265" preserveAspectRatio="xMidYMin slice" clip-path="url(#scr)" href="{img}" xlink:href="{img}"/>'
+        "</g>"
+    )
+    c.raw(f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="16" fill="none" stroke="{BORDER}"/>')
+    text_max = 262
+    c.text(28, 48, label, "mono", 10.5, ACCENT, text_max, spacing=0.6)
+    c.text(28, 88, title, "700", 28, TEXT, text_max, spacing=-0.6)
+    y = 116
+    for line in wrap(tagline, "400", 14, text_max - 28):
+        c.text(28, y, line, "400", 14, MUTED, text_max)
+        y += 21
+    tw = c.text(28, 188, cta, "500", 14, TEXT, text_max - 18)
+    c.raw(arrow(28 + tw + 8, 183.5, TEXT))
+    c.save()
 
 
 def apps():
-    riff_icon = (
-        f'<rect width="62" height="62" rx="15" fill="{NAVY}" stroke="#ffffff" stroke-opacity="0.12"/>'
-        f'<text x="31" y="42" text-anchor="middle" font-size="30" font-weight="800" fill="{ORANGE}">R</text>'
-    )
-    stoop = b64("stoop-icon.png", "image/png")
-    stoop_icon = (
-        '<defs><clipPath id="ic"><rect width="62" height="62" rx="15"/></clipPath></defs>'
-        f'<image width="62" height="62" clip-path="url(#ic)" href="{stoop}" xlink:href="{stoop}"/>'
-    )
-    app_card("app-riff.svg", "Riff", "Social music app · Flutter", "App Store & Google Play", True, riff_icon)
-    app_card("app-stoop.svg", "Stoop", "Friends and places on a map · SwiftUI", "Download on the App Store", False, stoop_icon)
+    app_card("app-riff.svg", "Riff", "LIVE / iOS + ANDROID", "Social app for musicians. Flutter, BLoC, real-time chat.", "App Store and Google Play", "riff.jpg")
+    app_card("app-stoop.svg", "Stoop", "LIVE / iOS", "Friends and favourite places on one map. SwiftUI and MapKit.", "Download on the App Store", "stoop.jpg")
 
 
 def days(u):
-    out = []
-    for w in u["contributionsCollection"]["contributionCalendar"]["weeks"]:
-        for d in w["contributionDays"]:
-            out.append((dt.date.fromisoformat(d["date"]), d["contributionCount"]))
-    return out
+    return [
+        (dt.date.fromisoformat(d["date"]), d["contributionCount"])
+        for w in u["contributionsCollection"]["contributionCalendar"]["weeks"]
+        for d in w["contributionDays"]
+    ]
 
 
 def heatmap(u):
@@ -165,122 +229,113 @@ def heatmap(u):
     ds = [d for d in all_days if d[0] > cutoff]
     while ds and ds[0][0].weekday() != 6:
         ds.pop(0)
-    cell, gap, x0, y0 = 22, 5, 56, 78
-    h = y0 + 7 * (cell + gap) + 40
-    total = sum(c for _, c in ds)
-    peak = max([c for _, c in ds] + [1])
-    shades = [SOFT, "#f8dcbf", "#f4bf87", ORANGE, ORANGE_D]
+    weeks = (len(ds) + 6) // 7
+    x0, y0, gap = 76, 84, 5
+    cell = (W - 32 - x0 - gap * (weeks - 1)) / weeks
+    h = round(y0 + 7 * (cell + gap) + 44)
+    total = sum(n for _, n in ds)
+    peak = max([n for _, n in ds] + [1])
+    c = Card("heatmap.svg", W, h, f"{total} contributions in the last 6 months, per day")
+    frame(c)
+    c.text(32, 46, "Contributions per day", "600", 16, TEXT, 500)
+    c.text(W - 32, 46, f"{total:,} IN THE LAST 6 MONTHS", "mono", 10.5, MUTED, W - 32, anchor="end", spacing=0.6)
 
-    def shade(c):
-        if c == 0:
-            return shades[0]
-        return shades[min(4, 1 + int(3 * c / peak + 0.0001))] if peak > 1 else shades[3]
+    def level(n):
+        return 0 if n == 0 else min(4, 1 + int(3 * n / peak))
 
-    body = f'<rect x="1" y="1" width="{W - 2}" height="{h - 2}" rx="22" fill="{CREAM}" stroke="{BORDER}" stroke-width="1.5"/>'
-    body += f'<text x="40" y="46" font-size="17" font-weight="800" fill="{NAVY}">Contributions per day</text>'
-    body += f'<text x="{W - 40}" y="46" text-anchor="end" font-size="13" fill="{MUTED}">{total:,} in the last 6 months</text>'
-    for i, lbl in [(1, "Mon"), (3, "Wed"), (5, "Fri")]:
-        body += f'<text x="40" y="{y0 + i * (cell + gap) + 15}" font-size="11" fill="{MUTED}">{lbl}</text>'
+    for i, lbl in [(1, "MON"), (3, "WED"), (5, "FRI")]:
+        c.text(32, y0 + i * (cell + gap) + cell / 2 + 4, lbl, "mono", 10, FAINT, x0 - 8, spacing=0.6)
     last_month = None
-    for idx, (d, c) in enumerate(ds):
+    for idx, (d, n) in enumerate(ds):
         wk, wd = idx // 7, (d.weekday() + 1) % 7
-        x, y = x0 + 24 + wk * (cell + gap), y0 + wd * (cell + gap)
-        body += f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="5" fill="{shade(c)}"><title>{d.isoformat()}: {c}</title></rect>'
+        x, y = x0 + wk * (cell + gap), y0 + wd * (cell + gap)
+        c.raw(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell:.1f}" height="{cell:.1f}" rx="4" fill="{HEAT[level(n)]}"><title>{d.isoformat()}: {n}</title></rect>')
         if wd == 0 and d.month != last_month:
             last_month = d.month
-            body += f'<text x="{x}" y="{y0 - 10}" font-size="11" fill="{MUTED}">{d.strftime("%b")}</text>'
-    lx = W - 40 - 5 * 18 - 70
-    body += f'<text x="{lx}" y="{h - 18}" font-size="11" fill="{MUTED}">Less</text>'
-    for i, s in enumerate(shades):
-        body += f'<rect x="{lx + 32 + i * 18}" y="{h - 30}" width="14" height="14" rx="3.5" fill="{s}"/>'
-    body += f'<text x="{lx + 32 + 5 * 18 + 4}" y="{h - 18}" font-size="11" fill="{MUTED}">More</text>'
-    write("heatmap.svg", svg(W, h, body))
+            c.text(x, y0 - 12, d.strftime("%b").upper(), "mono", 10, FAINT, W - 32, spacing=0.6)
+    lx = W - 32 - (5 * 16 - 4) - width("LESS", "mono", 10, 0.6) - width("MORE", "mono", 10, 0.6) - 20
+    c.text(lx, h - 22, "LESS", "mono", 10, FAINT, W, spacing=0.6)
+    sx = lx + width("LESS", "mono", 10, 0.6) + 10
+    for i, col in enumerate(HEAT):
+        c.raw(f'<rect x="{sx + i * 16:.1f}" y="{h - 32}" width="12" height="12" rx="3" fill="{col}"/>')
+    c.text(sx + 5 * 16 + 6, h - 22, "MORE", "mono", 10, FAINT, W - 31, spacing=0.6)
+    c.save()
 
 
 def months(u):
     ds = days(u)
     end = ds[-1][0]
-    keys = []
-    y, m = end.year, end.month
+    keys, y, m = [], end.year, end.month
     for _ in range(12):
         keys.append((y, m))
-        m -= 1
-        if m == 0:
-            y, m = y - 1, 12
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
     keys.reverse()
-    totals = {k: 0 for k in keys}
-    for d, c in ds:
+    totals = dict.fromkeys(keys, 0)
+    for d, n in ds:
         if (d.year, d.month) in totals:
-            totals[(d.year, d.month)] += c
-    h, top, base = 250, 78, 200
+            totals[(d.year, d.month)] += n
+    h, top, base = 250, 84, 198
     peak = max(list(totals.values()) + [1])
-    slot = (W - 80) / 12
-    bw = slot - 18
-    body = f'<rect x="1" y="1" width="{W - 2}" height="{h - 2}" rx="22" fill="{CREAM}" stroke="{BORDER}" stroke-width="1.5"/>'
-    body += f'<text x="40" y="46" font-size="17" font-weight="800" fill="{NAVY}">Contributions per month</text>'
-    body += f'<text x="{W - 40}" y="46" text-anchor="end" font-size="13" fill="{MUTED}">last 12 months</text>'
+    c = Card("months.svg", W, h, "Contributions per month, last 12 months")
+    frame(c)
+    c.text(32, 46, "Contributions per month", "600", 16, TEXT, 500)
+    c.text(W - 32, 46, "LAST 12 MONTHS", "mono", 10.5, MUTED, W - 32, anchor="end", spacing=0.6)
+    slot = (W - 64) / 12
+    bw = slot - 22
     for i, k in enumerate(keys):
         v = totals[k]
-        bh = max(4, (base - top) * v / peak)
-        x = 40 + i * slot + 9
-        color = ORANGE if v == peak else NAVY
-        body += f'<rect x="{x:.1f}" y="{base - bh:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="6" fill="{color}"/>'
-        body += f'<text x="{x + bw / 2:.1f}" y="{base - bh - 7:.1f}" text-anchor="middle" font-size="11.5" font-weight="700" fill="{SOFT_TXT}">{v}</text>'
-        body += f'<text x="{x + bw / 2:.1f}" y="{base + 22}" text-anchor="middle" font-size="11.5" fill="{MUTED}">{dt.date(k[0], k[1], 1).strftime("%b")}</text>'
-    write("months.svg", svg(W, h, body))
+        bh = max(3, (base - top) * v / peak)
+        x = 32 + i * slot + 11
+        c.raw(f'<rect x="{x:.1f}" y="{base - bh:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="4" fill="{ACCENT if v == peak else "#2c3038"}"/>')
+        cx = x + bw / 2
+        c.text(cx, base - bh - 8, str(v), "mono", 10.5, TEXT if v == peak else MUTED, W, anchor="middle")
+        c.text(cx, base + 24, dt.date(k[0], k[1], 1).strftime("%b").upper(), "mono", 10, FAINT, W, anchor="middle", spacing=0.6)
+    c.save()
 
 
 def terminal():
     lines = [
-        ("$ ", "whoami", None),
-        ("", "Magd Kamal, mobile engineer in Cairo", "out"),
-        ("$ ", "cat now.txt", None),
-        ("→ ", "Building Madar's point-of-sale and kitchen apps in Flutter", "out"),
-        ("→ ", "Shipping Stoop updates in SwiftUI and MapKit", "out"),
-        ("→ ", "Learning programmatic UIKit with Matchday Oracle", "out"),
-        ("$ ", "ls ~/stack", None),
-        ("", "flutter  dart  swift  swiftui  uikit  mapkit  firebase  fastlane", "stack"),
+        ("$ ", "whoami", TEXT),
+        ("", "Magd Kamal, mobile engineer in Cairo", MUTED),
+        ("$ ", "cat now.txt", TEXT),
+        ("- ", "Building Madar's point-of-sale and kitchen apps in Flutter", MUTED),
+        ("- ", "Shipping Stoop updates in SwiftUI and MapKit", MUTED),
+        ("- ", "Learning programmatic UIKit with Matchday Oracle", MUTED),
+        ("$ ", "ls ~/stack", TEXT),
+        ("", "flutter  dart  swift  swiftui  uikit  mapkit  firebase  fastlane", ACCENT),
     ]
-    lh, y0 = 27, 82
-    h = y0 + len(lines) * lh + 30
-    body = f'<rect width="{W}" height="{h}" rx="22" fill="{DARK}"/>'
-    body += f'<rect width="{W}" height="44" rx="22" fill="#1c1f2b"/><rect y="22" width="{W}" height="22" fill="#1c1f2b"/>'
-    for i, c in enumerate(["#ff5f57", "#febc2e", "#28c840"]):
-        body += f'<circle cx="{30 + i * 20}" cy="22" r="6" fill="{c}"/>'
-    body += f'<text x="{W / 2}" y="27" text-anchor="middle" font-size="12.5" fill="#6b7086" font-family="{MONO}">magd@cairo: ~</text>'
-    for i, (pre, txt, kind) in enumerate(lines):
+    lh, y0 = 26, 84
+    h = y0 + len(lines) * lh + 18
+    c = Card("terminal.svg", W, h, "whoami: Magd Kamal, mobile engineer in Cairo. Now building Madar's Flutter apps and shipping Stoop.")
+    frame(c)
+    c.raw(f'<line x1="0" y1="44" x2="{W}" y2="44" stroke="{BORDER}"/>')
+    for i in range(3):
+        c.raw(f'<circle cx="{28 + i * 18}" cy="22" r="5" fill="#2c3038"/>')
+    c.text(W / 2, 27, "magd@cairo: ~", "mono", 12, FAINT, W, anchor="middle")
+    for i, (pre, txt, color) in enumerate(lines):
         y = y0 + i * lh
-        color = {"out": "#c8cbda", "stack": ORANGE, None: "#ffffff"}[kind]
-        pcolor = ORANGE if pre.strip() in ("$", "→") else color
-        body += (
-            f'<text x="40" y="{y}" font-size="15" font-family="{MONO}" xml:space="preserve">'
-            f'<tspan fill="{pcolor}">{escape(pre)}</tspan><tspan fill="{color}">{escape(txt)}</tspan></text>'
-        )
-    write("terminal.svg", svg(W, h, body))
-
-
-def now():
-    h = 116
-    body = f'<rect x="1" y="1" width="{W - 2}" height="{h - 2}" rx="22" fill="{CREAM}" stroke="{BORDER}" stroke-width="1.5"/>'
-    body += f'<rect x="32" y="30" width="56" height="56" rx="14" fill="{NAVY}"/>'
-    body += f'<text x="60" y="68" text-anchor="middle" font-size="26" font-weight="800" fill="{ORANGE}">M</text>'
-    body += f'<text x="110" y="52" font-size="12" font-weight="700" fill="{ORANGE_D}" letter-spacing="1">NOW AT MADAR</text>'
-    body += f'<text x="110" y="76" font-size="18" font-weight="800" fill="{NAVY}">Mobile engineer · point-of-sale and kitchen apps in Flutter</text>'
-    body += f'<text x="{W - 40}" y="64" text-anchor="end" font-size="22" font-weight="700" fill="{NAVY}">→</text>'
-    write("now.svg", svg(W, h, body))
+        x = 32
+        if pre:
+            x += c.text(x, y, pre, "mono", 14, ACCENT if pre.strip() == "$" else FAINT, W - 32)
+        c.text(x, y, txt, "mono", 14, color, W - 32)
+    c.save()
 
 
 def main():
     OUT.mkdir(exist_ok=True)
+    for old in OUT.glob("*.svg"):
+        old.unlink()
     u = fetch()
     hero()
-    buttons()
+    button("btn-site.svg", "completeglory.github.io", "globe", primary=True)
+    button("btn-resume.svg", "Resume", "doc")
+    button("btn-linkedin.svg", "LinkedIn", "in")
+    button("btn-email.svg", "Email", "mail")
     stats(u)
     apps()
     heatmap(u)
     months(u)
     terminal()
-    now()
 
 
 if __name__ == "__main__":
