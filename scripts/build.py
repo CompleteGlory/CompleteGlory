@@ -17,10 +17,10 @@ HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent / "img"
 METRICS = json.loads((HERE / "fonts" / "metrics.json").read_text())
 
-BG, SURFACE, BORDER = "#0d0e11", "#16181c", "#272a31"
-TEXT, MUTED, FAINT = "#edeef0", "#8b909a", "#5c616b"
-ACCENT = "#ff8a3d"
-HEAT = ["#1b1d22", "#47301f", "#8a4f26", "#c96a2c", ACCENT]
+BG, SURFACE, BORDER = "#ffffff", "#f4f4f5", "#e4e4e7"
+TEXT, MUTED, FAINT = "#09090b", "#52525b", "#71717a"
+ACCENT = "#2563eb"
+HEAT = ["#f0f1f3", "#c7d7fb", "#8fb0f6", "#5585ef", ACCENT]
 W = 900
 
 FAMILY = {"400": "I4", "500": "I5", "600": "I6", "700": "I7", "mono": "M4"}
@@ -129,11 +129,11 @@ def hero():
     for line in ["Flutter and native iOS (SwiftUI, UIKit).", "Riff and Stoop are live on the App Store."]:
         c.text(44, y, line, "400", 16, MUTED, text_max)
         y += 24
-    c.raw(f'<circle cx="49" cy="{y + 12}" r="4" fill="#3ccf7a"/>')
+    c.raw(f'<circle cx="49" cy="{y + 12}" r="4" fill="#16a34a"/>')
     c.text(62, y + 17, "Open to mobile roles", "500", 14, TEXT, text_max)
     img = b64("headshot.jpg", "image/jpeg")
     c.defs.append('<clipPath id="ph"><rect x="636" y="40" width="220" height="220" rx="14"/></clipPath>')
-    c.raw('<rect x="636" y="40" width="220" height="220" rx="14" fill="#f2f2f0"/>')
+    c.raw(f'<rect x="636" y="40" width="220" height="220" rx="14" fill="{SURFACE}"/>')
     c.raw(f'<image x="636" y="40" width="220" height="220" clip-path="url(#ph)" href="{img}" xlink:href="{img}"/>')
     c.raw(f'<rect x="636.5" y="40.5" width="219" height="219" rx="14" fill="none" stroke="{BORDER}"/>')
     c.save()
@@ -152,7 +152,7 @@ def button(name, label, icon, primary=False):
     tw = width(label, "500", 14)
     w = round(pad + 16 + gap + tw + pad)
     c = Card(name, w, h, label)
-    fill, fg, stroke = (ACCENT, "#1a0f06", ACCENT) if primary else (SURFACE, TEXT, BORDER)
+    fill, fg, stroke = (ACCENT, "#ffffff", ACCENT) if primary else (SURFACE, TEXT, BORDER)
     c.raw(f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="10" fill="{fill}" stroke="{stroke}"/>')
     c.raw(
         f'<g transform="translate({pad},12)" fill="none" stroke="{fg}" stroke-width="1.4" '
@@ -286,7 +286,7 @@ def months(u):
         v = totals[k]
         bh = max(3, (base - top) * v / peak)
         x = 32 + i * slot + 11
-        c.raw(f'<rect x="{x:.1f}" y="{base - bh:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="4" fill="{ACCENT if v == peak else "#2c3038"}"/>')
+        c.raw(f'<rect x="{x:.1f}" y="{base - bh:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="4" fill="{ACCENT if v == peak else "#d4d4d8"}"/>')
         cx = x + bw / 2
         c.text(cx, base - bh - 8, str(v), "mono", 10.5, TEXT if v == peak else MUTED, W, anchor="middle")
         c.text(cx, base + 24, dt.date(k[0], k[1], 1).strftime("%b").upper(), "mono", 10, FAINT, W, anchor="middle", spacing=0.6)
@@ -310,7 +310,7 @@ def terminal():
     frame(c)
     c.raw(f'<line x1="0" y1="44" x2="{W}" y2="44" stroke="{BORDER}"/>')
     for i in range(3):
-        c.raw(f'<circle cx="{28 + i * 18}" cy="22" r="5" fill="#2c3038"/>')
+        c.raw(f'<circle cx="{28 + i * 18}" cy="22" r="5" fill="#d4d4d8"/>')
     c.text(W / 2, 27, "magd@cairo: ~", "mono", 12, FAINT, W, anchor="middle")
     for i, (pre, txt, color) in enumerate(lines):
         y = y0 + i * lh
