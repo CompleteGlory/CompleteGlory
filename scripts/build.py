@@ -121,7 +121,7 @@ def arrow(x, y, color):
 def hero():
     c = Card("hero.svg", W, 300, "Magd Kamal, mobile engineer in Cairo. I build mobile apps people actually use.")
     frame(c)
-    text_max = 590
+    text_max = W - 44
     c.text(44, 66, "MAGD KAMAL / MOBILE ENGINEER / CAIRO", "mono", 12, MUTED, text_max, spacing=1.2)
     c.text(44, 128, "I build mobile apps", "700", 44, TEXT, text_max, spacing=-1.2)
     c.text(44, 180, "people actually use.", "700", 44, MUTED, text_max, spacing=-1.2)
@@ -131,11 +131,6 @@ def hero():
         y += 24
     c.raw(f'<circle cx="49" cy="{y + 12}" r="4" fill="#16a34a"/>')
     c.text(62, y + 17, "Open to mobile roles", "500", 14, TEXT, text_max)
-    img = b64("headshot.jpg", "image/jpeg")
-    c.defs.append('<clipPath id="ph"><rect x="636" y="40" width="220" height="220" rx="14"/></clipPath>')
-    c.raw(f'<rect x="636" y="40" width="220" height="220" rx="14" fill="{SURFACE}"/>')
-    c.raw(f'<image x="636" y="40" width="220" height="220" clip-path="url(#ph)" href="{img}" xlink:href="{img}"/>')
-    c.raw(f'<rect x="636.5" y="40.5" width="219" height="219" rx="14" fill="none" stroke="{BORDER}"/>')
     c.save()
 
 
@@ -250,6 +245,9 @@ def heatmap(u):
         wk, wd = idx // 7, (d.weekday() + 1) % 7
         x, y = x0 + wk * (cell + gap), y0 + wd * (cell + gap)
         c.raw(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell:.1f}" height="{cell:.1f}" rx="4" fill="{HEAT[level(n)]}"><title>{d.isoformat()}: {n}</title></rect>')
+        if n:
+            lv = level(n)
+            c.text(x + cell / 2, y + cell / 2 + 3.5, str(n), "mono", 9.5, "#ffffff" if lv >= 3 else TEXT, x + cell, anchor="middle")
         if wd == 0 and d.month != last_month:
             last_month = d.month
             c.text(x, y0 - 12, d.strftime("%b").upper(), "mono", 10, FAINT, W - 32, spacing=0.6)
