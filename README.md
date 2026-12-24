@@ -10,9 +10,9 @@
 <a href="https://apps.apple.com/eg/app/riff-social-music/id6794351030"><img src="img/app-riff-1ac9ae3d.svg" width="49%" alt="Riff, a social app for musicians, on the App Store and Google Play"></a>
 <a href="https://apps.apple.com/us/app/stoop-friends-places/id6833763681"><img src="img/app-stoop-72460a62.svg" width="49%" alt="Stoop, friends and favourite places on one map, on the App Store"></a>
 
-<img src="img/stats-71ebee35.svg" width="100%" alt="My GitHub numbers">
-<img src="img/heatmap-c7b99d2e.svg" width="100%" alt="Contributions per day, last 6 months">
-<img src="img/months-683af2af.svg" width="100%" alt="Contributions per month, last 12 months">
+<img src="img/stats-c1530c06.svg" width="100%" alt="My GitHub numbers">
+<img src="img/heatmap-fa26966b.svg" width="100%" alt="Contributions per day, last 6 months">
+<img src="img/months-0507971d.svg" width="100%" alt="Contributions per month, last 12 months">
 <img src="img/terminal-a11ef4ba.svg" width="100%" alt="whoami and what I'm working on now">
 
 <p align="center"><sub>Cards redrawn every night from my GitHub numbers · all projects at <a href="https://completeglory.github.io">completeglory.github.io</a></sub></p>
