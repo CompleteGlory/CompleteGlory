@@ -11,7 +11,7 @@
 <a href="https://apps.apple.com/us/app/stoop-friends-places/id6833763681"><img src="img/app-stoop-72460a62.svg" width="49%" alt="Stoop, friends and favourite places on one map, on the App Store"></a>
 
 <img src="img/stats-3014da35.svg" width="100%" alt="My GitHub numbers">
-<img src="img/heatmap-146e1f2b.svg" width="100%" alt="Contributions per day, last 6 months">
+<img src="img/heatmap-3fe483d2.svg" width="100%" alt="Contributions per day, last 6 months">
 <img src="img/months-1bc179ce.svg" width="100%" alt="Contributions per month, last 12 months">
 <img src="img/terminal-a11ef4ba.svg" width="100%" alt="whoami and what I'm working on now">
 
